@@ -57,11 +57,12 @@ class DeviceQueryService {
 
     if (params.q) {
       const searchTerm = params.q.toLowerCase();
-      result = result.filter(
-        (d) =>
-          d.name.toLowerCase().includes(searchTerm) ||
-          d.serial.toLowerCase().includes(searchTerm),
-      );
+      result = result.filter((d) => {
+        // Defensive check: fallback to an empty string if name or serial is missing
+        const nameMatch = (d.name || "").toLowerCase().includes(searchTerm);
+        const serialMatch = (d.serial || "").toLowerCase().includes(searchTerm);
+        return nameMatch || serialMatch;
+      });
     }
 
     if (params.status) {
