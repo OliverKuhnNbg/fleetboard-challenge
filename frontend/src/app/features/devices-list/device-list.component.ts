@@ -15,6 +15,7 @@ import {
   tap,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DeviceTableComponent } from '../../ui/device-table.component';
 
 interface DeviceListState {
   data: PagedResponse<Device> | null;
@@ -25,7 +26,7 @@ interface DeviceListState {
 @Component({
   selector: 'app-device-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, DeviceTableComponent],
   template: `
     <!-- Wir bauen das Template im nächsten Schritt in eine "Dumb Component" aus. 
          Für den Moment visualisieren wir nur den State, um die Logik zu testen! -->
@@ -46,11 +47,15 @@ interface DeviceListState {
         <button (click)="retry()">Retry</button>
       </div>
 
-      <ul *ngIf="!state().loading && !state().error && state().data">
-        <li *ngFor="let device of state().data!.items">
-          {{ device.name }} ({{ device.locationName }}) - {{ device.status }}
-        </li>
-      </ul>
+      <app-device-table
+        *ngIf="!state().loading && !state().error && state().data"
+        [devices]="state().data!.items"
+        [currentPage]="state().data!.page"
+        [pageSize]="state().data!.pageSize"
+        [total]="state().data!.total"
+        (pageChange)="updateUrl({ page: $event })"
+      >
+      </app-device-table>
     </div>
   `,
 })
@@ -133,7 +138,7 @@ export class DeviceListComponent implements OnInit {
   /**
    * Helper to push state changes to the URL.
    */
-  private updateUrl(queryParams: Record<string, string | number | null>): void {
+  public updateUrl(queryParams: Record<string, string | number | null>): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
