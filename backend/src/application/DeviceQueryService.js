@@ -58,7 +58,7 @@ class DeviceQueryService {
     if (params.q) {
       const searchTerm = params.q.toLowerCase();
       result = result.filter((d) => {
-        // Defensive check: fallback to an empty string if name or serial is missing
+        // Defensive check: Falls name oder serial fehlen, fallen wir auf einen leeren String zurück
         const nameMatch = (d.name || "").toLowerCase().includes(searchTerm);
         const serialMatch = (d.serial || "").toLowerCase().includes(searchTerm);
         return nameMatch || serialMatch;
