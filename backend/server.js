@@ -1,57 +1,54 @@
-// FleetBoard API – Ausgangszustand.
-// Dieser Code ist bewusst so, wie er ist. Du darfst ihn beliebig umbauen.
-//
-//   npm init -y && npm i express
-//   node tools/seed.js
-//   node server.js            (optional: FLAKY=1 node server.js)
+// server.js
+const express = require("express");
+const { createDeviceRouter } = require("./src/infrastructure/device.routes");
+const { DeviceQueryService } = require("./src/application/DeviceQueryService");
 
-const express = require('express');
-const fs = require('fs');
+/**
+ * Synchronous data loading on startup.
+ *
+ * For a dataset of this size (25,000 records), loading into RAM is highly efficient
+ * and avoids asynchronous I/O overhead on every request. If this were a real database,
+ * we would inject a Repository pattern here instead of raw JSON arrays.
+ */
+const devicesData = require("./data/devices.json");
+const locationsData = require("./data/locations.json");
+
 const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Read the FLAKY environment variable to simulate network instability[cite: 1, 2].
+const FLAKY = process.env.FLAKY === "1";
+
+// Instantiate the domain service once (Singleton approach for the lifespan of the Node process).
+const deviceQueryService = new DeviceQueryService(devicesData, locationsData);
+
 app.use(express.json());
 
-// Bitte drin lassen: simulierte Netzlatenz und optionaler Flaky-Modus.
-app.use((req, res, next) => setTimeout(next, 400));
-app.use((req, res, next) =>
-  process.env.FLAKY && Math.random() < 0.15
-    ? res.status(500).json({ error: 'upstream unavailable' })
-    : next());
+/**
+ * Artificial Latency & Flaky Middleware[cite: 1, 2].
+ *
+ * This simulates real-world conditions (400ms delay and a 15% failure rate if FLAKY=1).
+ * It is deliberately placed before our routes so that all incoming requests are subjected
+ * to these conditions, forcing us to handle race conditions and retry-logic cleanly in the Angular frontend.
+ */
+app.use((req, res, next) => {
+  setTimeout(() => {
+    if (FLAKY && Math.random() < 0.15) {
+      return res.status(500).json({
+        error: { code: "flaky_error", message: "Simulated server crash" },
+      });
+    }
+    next();
+  }, 400);
+});
 
-app.get('/api/devices', (req, res) => {
-  const devices = JSON.parse(fs.readFileSync('./data/devices.json', 'utf8'));
-  let result = devices;
+// Mount the router
+const deviceRouter = createDeviceRouter(deviceQueryService);
+app.use("/api/devices", deviceRouter);
 
-  if (req.query.status) {
-    result = result.filter(d => d.status == req.query.status);
+app.listen(PORT, () => {
+  console.log(`🚀 FleetBoard API running on http://localhost:${PORT}`);
+  if (FLAKY) {
+    console.warn("⚠️  FLAKY mode enabled (15% simulated 500 errors)");
   }
-  if (req.query.q) {
-    result = result.filter(d => d.name.indexOf(req.query.q) > -1);
-  }
-  if (req.query.sort) {
-    result = result.sort((a, b) => (a[req.query.sort] > b[req.query.sort] ? 1 : -1));
-  }
-
-  res.json(result);
 });
-
-app.get('/api/devices/:id', (req, res) => {
-  const devices = JSON.parse(fs.readFileSync('./data/devices.json', 'utf8'));
-  res.json(devices.find(d => d.id == req.params.id));
-});
-
-app.get('/api/locations/:id', (req, res) => {
-  const locations = JSON.parse(fs.readFileSync('./data/locations.json', 'utf8'));
-  res.json(locations.find(l => l.id == req.params.id));
-});
-
-app.post('/api/devices/bulk-update', (req, res) => {
-  const devices = JSON.parse(fs.readFileSync('./data/devices.json', 'utf8'));
-  req.body.ids.forEach(id => {
-    const d = devices.find(x => x.id == id);
-    d.firmware = req.body.firmware;
-  });
-  fs.writeFileSync('./data/devices.json', JSON.stringify(devices));
-  res.json({ ok: true });
-});
-
-app.listen(3000, () => console.log('api on http://localhost:3000'));
