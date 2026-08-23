@@ -14,12 +14,46 @@ Das Repository ist in zwei Hauptbereiche unterteilt:
 
 ## 2. Startbefehle
 
-### Backend
+> **Hinweis zu Testdaten:** Die Testdaten (25.000 Geräte und 40 Standorte) liegen bereits generiert im Repository unter `backend/data/`. Ein erneutes Ausführen des Seed-Skripts ist nicht zwingend erforderlich (kann bei Bedarf aber via `node tools/seed.js` ausgeführt werden).
 
-Wechsle in den Backend-Ordner und installiere die Abhängigkeiten. Beim ersten Start müssen zudem die Testdaten (25.000 Geräte) generiert werden:
+### Backend (Node.js / Express)
+
+Wechsle in den Backend-Ordner, installiere die Abhängigkeiten und starte den Server:
 
 ```bash
 cd backend
 npm install
-node tools/seed.js
+node server.js
 ```
+
+Flaky-Modus (Simulation von instabilem Netz & 500er-Fehlern):
+
+```bash
+FLAKY=1 node server.js
+```
+
+### Frontend (Angular / vite)
+
+Wechsle in den Frontend-Ordner, installiere die Abhängigkeiten und starte den Server:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Das Frontend ist anschließend unter http://localhost:4200 erreichbar.
+Die API-Requests (/api/\*) werden automatisch über die proxy.conf.json an http://localhost:3000 weitergeleitet.
+
+### Tests ausführen
+
+- **Backend-Tests:**
+  ```bash
+    cd backend
+    npm test
+  ```
+- **Frontend-Tests:**
+  ```bash
+    cd frontend
+    npm test
+  ```
